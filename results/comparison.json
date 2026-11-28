@@ -1,0 +1,23 @@
+{
+  "torchio_version": "1.2.1",
+  "crop_zyx_exclusive": [
+    [
+      57,
+      271
+    ],
+    [
+      122,
+      364
+    ],
+    [
+      80,
+      428
+    ]
+  ],
+  "native_gt_voxels": 1869,
+  "cropped_gt_voxels": 1869,
+  "resized_gt_voxels": 1716,
+  "bbox_voxels": 6226710,
+  "gt_voxel_differences_vs_round2": 0,
+  "mean_absolute_ct_difference_vs_round2": 0.04278605058789253
+}

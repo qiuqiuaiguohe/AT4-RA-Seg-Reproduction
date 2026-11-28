@@ -1,0 +1,90 @@
+[
+  {
+    "case": "R01-003",
+    "gt_voxels": 1716,
+    "gt_probability_median": 1.0,
+    "gt_probability_max": 1.0,
+    "closest_pred_to_gt_voxels": 0.0,
+    "bbox_outside_pred": 207,
+    "original": {
+      "pred_voxels": 26384,
+      "tp": 1462,
+      "dice": 0.10405693950177936,
+      "precision": 0.055412371134020616,
+      "recall": 0.8519813519813519
+    },
+    "gt_bbox_clip": {
+      "pred_voxels": 26177,
+      "tp": 1462,
+      "dice": 0.10482916860861148,
+      "precision": 0.055850555831455095,
+      "recall": 0.8519813519813519
+    }
+  },
+  {
+    "case": "R01-010",
+    "gt_voxels": 1008,
+    "gt_probability_median": 1.0,
+    "gt_probability_max": 1.0,
+    "closest_pred_to_gt_voxels": 0.0,
+    "bbox_outside_pred": 47406,
+    "original": {
+      "pred_voxels": 50402,
+      "tp": 1008,
+      "dice": 0.03921416066913052,
+      "precision": 0.01999920638069918,
+      "recall": 1.0
+    },
+    "gt_bbox_clip": {
+      "pred_voxels": 2996,
+      "tp": 1008,
+      "dice": 0.5034965034965035,
+      "precision": 0.3364485981308411,
+      "recall": 1.0
+    }
+  },
+  {
+    "case": "R01-015",
+    "gt_voxels": 136,
+    "gt_probability_median": 1.0036795782778375e-14,
+    "gt_probability_max": 1.3991719924888457e-06,
+    "closest_pred_to_gt_voxels": 155.92947123619703,
+    "bbox_outside_pred": 35452,
+    "original": {
+      "pred_voxels": 35452,
+      "tp": 0,
+      "dice": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "gt_bbox_clip": {
+      "pred_voxels": 0,
+      "tp": 0,
+      "dice": 0.0,
+      "precision": 0,
+      "recall": 0.0
+    }
+  },
+  {
+    "case": "R01-029",
+    "gt_voxels": 55,
+    "gt_probability_median": 4.997679564747086e-24,
+    "gt_probability_max": 1.942162125567748e-10,
+    "closest_pred_to_gt_voxels": 43.266615305567875,
+    "bbox_outside_pred": 14618,
+    "original": {
+      "pred_voxels": 14749,
+      "tp": 0,
+      "dice": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    },
+    "gt_bbox_clip": {
+      "pred_voxels": 131,
+      "tp": 0,
+      "dice": 0.0,
+      "precision": 0.0,
+      "recall": 0.0
+    }
+  }
+]

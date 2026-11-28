@@ -1,0 +1,65 @@
+{
+  "fixed_grid": [
+    {
+      "bbox_clip": false,
+      "threshold": 0.5,
+      "mean_dice": 0.299532340776954
+    },
+    {
+      "bbox_clip": false,
+      "threshold": 0.7,
+      "mean_dice": 0.3018277179083568
+    },
+    {
+      "bbox_clip": false,
+      "threshold": 0.9,
+      "mean_dice": 0.30612146992267486
+    },
+    {
+      "bbox_clip": false,
+      "threshold": 0.95,
+      "mean_dice": 0.3081611127913479
+    },
+    {
+      "bbox_clip": false,
+      "threshold": 0.99,
+      "mean_dice": 0.3126584986832063
+    },
+    {
+      "bbox_clip": false,
+      "threshold": 0.999,
+      "mean_dice": 0.31946644305032024
+    },
+    {
+      "bbox_clip": true,
+      "threshold": 0.5,
+      "mean_dice": 0.3603451708734581
+    },
+    {
+      "bbox_clip": true,
+      "threshold": 0.7,
+      "mean_dice": 0.3623053053845805
+    },
+    {
+      "bbox_clip": true,
+      "threshold": 0.9,
+      "mean_dice": 0.36606852541933543
+    },
+    {
+      "bbox_clip": true,
+      "threshold": 0.95,
+      "mean_dice": 0.3679329091431424
+    },
+    {
+      "bbox_clip": true,
+      "threshold": 0.99,
+      "mean_dice": 0.372116513642534
+    },
+    {
+      "bbox_clip": true,
+      "threshold": 0.999,
+      "mean_dice": 0.37849343619979586
+    }
+  ],
+  "loo_mean_dice": 0.37849343619979586
+}

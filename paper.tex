@@ -1,0 +1,181 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage{fontspec,graphicx,booktabs,amsmath,xcolor,fancyhdr,hyperref}
+\definecolor{ink}{HTML}{243B4C}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily AT4 Medical Artificial Intelligence}
+\fancyhead[R]{\small\sffamily RA-Seg Reproduction}
+\fancyfoot[C]{\small\thepage}
+\setlength{\headheight}{15pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\renewcommand{\arraystretch}{1.14}
+\newcommand{\stage}[1]{\textsf{\textcolor{ink}{#1}}}
+\begin{document}
+
+{\sffamily\Large\bfseries Reproducing RA-Seg for Lung Nodule Segmentation on Chest CT\par}
+\vspace{4pt}
+{\large A ten-case study of preprocessing and localization guidance\par}
+
+\section*{Abstract}
+We reproduced inference with publicly released RA-Seg weights on ten chest CT cases from NSCLC Radiogenomics. The study examined whether preprocessing geometry or false-positive regions better explained low overlap and evaluated a localization-assisted modification without retraining. We matched DICOM Segmentation (SEG) frames to their source CT slices, checked frame geometry, and generated lung crops. The reproduction baseline used a case-level bounding box derived from the reference mask and thresholded the model probabilities at 0.5. Mean Dice, intersection over union, precision, and recall were 0.2995, 0.2213, 0.2305, and 0.7544, respectively. Two cases had zero overlap. A preprocessing control gave matching CT and label sampling grids for one case but did not improve Dice. Restricting predictions to windows around reference components and applying targeted local inference when a window contained no foreground raised mean Dice to 0.6449 and eliminated zero-overlap cases. The modification used finer reference-derived localization and was developed on the same cohort. The improvement therefore quantifies the benefit of that assistance under this experimental protocol. Independent assessment with prospectively defined boxes remains necessary.
+
+\textbf{Keywords} \quad Lung nodule segmentation, chest CT, RA-Seg, reproducibility, bounding boxes
+
+\section{Introduction}
+A segmentation model used in a radiogenomics pipeline supplies a spatial region from which downstream image features can be derived. Errors can alter which tissues contribute those features. The RA-Seg pipeline combines volumetric segmentation with prediction of EGFR mutation status \cite{raseg}. This project isolates the segmentation stage so that errors can be traced to imaging geometry, model inputs, or postprocessing without conflating them with classification.
+
+A model checkpoint alone does not specify the spatial or semantic conventions of an experiment. CT slice order, frame orientation, the transformation from physical coordinates to tensors, and the origin of a bounding box all affect interpretation. We address three questions. First, can the released weights be evaluated on a small set of locally available cases with verified input geometry? Second, where do errors occur in relation to the supplied boxes? Third, how much improvement is possible when finer localization is available? We use fixed weights throughout and report the reference information supplied at each stage.
+
+\newpage
+\section{Related work}
+\subsection{Volumetric segmentation and attention}
+U-Net combines a contracting context pathway with an expanding localization pathway and transfers features across corresponding resolutions \cite{unet}. Its architecture motivates the use of multiscale skip connections, which can preserve detail that would otherwise be lost through downsampling. Three-dimensional U-Net replaces planar operators with volumetric ones and demonstrates dense volumetric segmentation from sparse annotation \cite{unet3d}. V-Net also processes volumes directly and illustrates the use of an overlap objective for foreground imbalance \cite{vnet}. These developments make three-dimensional context accessible to a model, while increasing the cost of evaluating high-resolution regions. Resizing to a fixed input volume controls cost, but a tiny nodule may occupy very few output voxels.
+
+Attention U-Net uses learned gating to emphasize relevant features in skip connections \cite{attunet}. ConvLSTM preserves spatial structure while modeling a sequence through convolutional state transitions \cite{convlstm}. RA-Seg uses attention conditioned on a spatial mask and recurrent processing along the depth axis \cite{raseg}. Its mask is downsampled for multiple feature resolutions. The model can therefore use supplied location information without clipping its output support. This distinction matters when a coarse box contains several distant targets or when the probability mask extends outside a tight box. A box is an input signal whose influence depends on learned filters and spatial resolution. Its presence alone gives no guarantee of accurate localization.
+
+\subsection{Datasets and evaluation protocols}
+NSCLC Radiogenomics pairs CT with annotations and molecular data \cite{bakr}. The multimodal design makes it relevant for studying segmentation as an upstream stage. The Medical Segmentation Decathlon evaluates segmentation across heterogeneous tasks, including lung tumor segmentation \cite{msd}. A checkpoint trained across tasks or datasets can be tested on a new cohort, but interpretations depend on annotation policy, target size, and the identity of cases used during training and validation. A high cross-validation mean on a curated cohort is an informative reference for reproduction. Direct comparison requires matched splits and comparable annotation and evaluation rules.
+
+The RA-Seg authors report a RADGEN test Dice of 0.7354 for a model trained on MSD and RAD, and a RADGEN five-fold Dice of 0.7526 for fine-tuning \cite{raseg,code}. These are distinct evaluation settings. Our use of released weights and ten cases selected for local eligibility gives a case study of reproducibility under a documented pipeline. It does not establish that the test population is independent of the weights' training data. The original split membership of our cases was not verified.
+
+\newpage
+\subsection{Geometry and localization as experimental variables}
+TorchIO provides spatial and intensity transforms for medical imaging tensors and images \cite{torchio}. Bare arrays and images supplied with an affine can result in different sampling grids, even when their final dimensions match. This distinction is especially important when a CT volume is resampled before resizing and its segmentation is resized separately. The agreement of dimensions at the network boundary cannot establish alignment. In this study the raw SEG geometry and output grids are checked independently. Label interpolation is kept nearest neighbor to preserve categorical values.
+
+Hofmanninger et al.\ showed the relevance of data diversity to lung segmentation across routine imaging conditions \cite{lungmask}. We use the associated R231 lung segmentation approach to define a lung crop. That crop can reduce irrelevant anatomy, yet changes to crop boundaries alter the input context and effective lesion scale. We therefore verify that the crop retains every native reference voxel. We also report the number of foreground voxels after resizing because native voxel counts and resized voxel counts are measured on different grids.
+
+The evaluation of medical segmentation systems depends on what errors a metric rewards and on how metrics are aggregated across cases \cite{metrics}. Dice measures overlap and can hide differences between a large false-positive region and complete failure to respond to small reference components. Precision and recall separate the denominator contributions of predictions and reference foreground. A case-wise mean gives small and large cases equal weight. We report individual scores because average recall could otherwise obscure cases with zero overlap.
+
+Location information creates another protocol distinction. The baseline uses a single reference-derived box per case, as in the public preprocessing implementation \cite{code}. The exploratory pipeline supplies a separate envelope for each connected reference component. The extra location and extent information can remove false positives without changing the model and can guide a new crop for local inference. We interpret these analyses as conditional performance given different levels of annotation-derived localization. To assess an automatic system, box proposals and a protocol for handling missed detections would have to be specified before evaluation.
+
+\section{Method}
+\subsection{Cohort and eligibility}
+Ten cases were evaluated. R01-003 was used first for the preprocessing controls. Nine additional cases were screened in ascending identifier order for a unique eligible binary SEG containing a Nodule segment. Eligibility required corresponding CT present locally, one referenced CT series per selected segment, consistent frame geometry under an explicitly verified transformation, and full retention of reference foreground in the lung crop. Cases with multiple eligible SEG objects were skipped because the intended reference could not be selected by this rule. Table~\ref{tab:cases} lists the final cohort and its resized reference sizes.
+
+\newpage
+\subsection{DICOM correspondence and preprocessing}
+SimpleITK assembled the CT series, producing arrays in slice, row, column order. For each Nodule frame, the source SOP Instance UID was mapped to an index in the loaded CT series. The SEG dimensions and pixel spacing were compared to the referenced slice. Frame orientation and origin were checked directly, with a row reversal applied when orientation and transformed origin supported it. The Nodule frames for R01-003 mapped to 125 source slices, including empty frames. Comparing geometry after row reversal gave an origin discrepancy of about $6\times10^{-6}$ mm for that case. The lung crop was computed from the extent of the R231 mask and applied identically to CT and reference.
+
+The main experiment followed the author's bare-array normalization path. CT underwent B-spline resampling with the TorchIO tuple $(1,1,1.5)$, B-spline resizing to $256^3$, clipping to $[-200,250]$ HU, and min-max intensity scaling to $[0,1]$. The tuple was applied in array coordinates without a DICOM affine. The reference mask was resized by nearest-neighbor interpolation and kept binary. We used TorchIO 1.2.1, whereas the public repository pins version 0.18.85. A dense case-level box contained all foreground on the final grid, including extrema. The resulting input convention for the model was batch, channel, depth, height, and width.
+
+\subsection{Frozen inference and R01-003 control}
+The model was instantiated with one input channel, one output channel, five channel widths $(64,128,256,512,512)$ and four downsampling strides of two. The released RADGEN fine-tuned checkpoint was loaded without modifying the parameters. GPU inference ran on an RTX 4090 in evaluation mode. Following the public inference script, the sigmoid output was binarized at probability $\geq 0.5$ for the baseline.
+
+An earlier R01-003 implementation assigned $(X,Y,Z)$ spacing to axes holding $(Z,Y,X)$ data. We examined the effect of switching to the bare-array path with the same verified segment mapping and reconstructed lung crop. The reference masks were identical after resizing. Using the local TorchIO version to reconstruct the sampled grids, the largest axis-wise CT/reference offset in the earlier code path was 0.492 output voxels. The bare-array control yielded coincident grids to numerical precision. Mean absolute CT intensity difference was 0.0428 on the normalized scale. The two inputs therefore provide a preprocessing comparison with a common reference and box; differences in inference cannot be attributed to a change in the scored labels.
+
+\newpage
+\subsection{Exploratory localization-assisted stages}
+\textbf{Global postprocessing.} We compared probability thresholds $0.5,0.7,0.9,0.95,0.99,0.999$ with or without clipping to the case-level reference box. In leave-one-case-out selection, a configuration was chosen by the mean Dice of the other nine cases. Each fold selected 0.999 with clipping. Further screening of connected predictions by size or distance to the global box center yielded a small Dice increase accompanied by lower recall and was not used in the final workflow.
+
+\textbf{Component windows.} Each six-connected reference component provided a separate box. We compared the global box with the union of component boxes expanded by 2, 4, 8, or 16 voxels at thresholds 0.5 and 0.999. The expansion was clipped to volume bounds. Each leave-one-case-out fold selected 2 voxels and 0.999. Reference components are an operational definition in the resized grid; a component count should not be interpreted as a clinical lesion count.
+
+\textbf{Local fallback.} If the whole-lung prediction had no foreground in a component window, the model ran again on a $128^3$ crop centered on that component's bounding box and shifted to remain within the lung volume. We resized the CT crop to $256^3$ by trilinear interpolation and its single-component box by nearest-neighbor interpolation. Local probabilities were resized back to their crop with trilinear interpolation, thresholded at 0.5, and retained within the component box expanded by four original-grid voxels. The final case mask was the union of these additions and the component-window whole-lung result. An initial experiment supplied five local runs from R01-015 and R01-029. The same trigger identified sixteen further runs in the cohort. The fallback rule was developed and evaluated on this cohort.
+
+\subsection{Metrics}
+For a binary predicted mask and reference mask, let $TP$, $FP$, and $FN$ denote the overlap, predicted-only, and reference-only voxel counts. We used
+\[
+\mathrm{Dice}=\frac{2TP}{2TP+FP+FN},\qquad
+\mathrm{IoU}=\frac{TP}{TP+FP+FN},
+\]
+\[
+\mathrm{Precision}=\frac{TP}{TP+FP},\qquad
+\mathrm{Recall}=\frac{TP}{TP+FN}.
+\]
+Precision was set to zero for an empty prediction. Each reference was nonempty. Final scoring used the original $256^3$ lung grid after back-mapping any local results. Means are unweighted across cases. Results are descriptive because of the small cohort and exploratory design.
+
+\newpage
+\section{Experiments}
+\subsection{Reproduction baseline and preprocessing control}
+The baseline achieved a mean Dice of 0.2995 (sample standard deviation 0.3264) and a median of 0.1210. Scores ranged from 0 to 0.8147. R01-004 and R01-006 achieved Dice above 0.70, while four cases had Dice below 0.10. High recall coexisted with many false positives. R01-010 covered every reference voxel, yet its predicted mask was 50 times the reference volume. Two cases had zero overlap.
+
+\begin{table}[h]
+\centering
+\caption{Case-wise reproduction scores and final exploratory Dice. GT is the foreground voxel count on the scored lung grid.}
+\label{tab:cases}
+\begin{tabular}{lrrrrrr}
+\toprule
+Case & GT & Dice & IoU & Precision & Recall & Final Dice\\
+\midrule
+R01-003 & 1716 & 0.1041 & 0.0549 & 0.0554 & 0.8520 & 0.7420 \\
+R01-004 & 1039 & 0.7046 & 0.5439 & 0.6037 & 0.8460 & 0.7493 \\
+R01-006 & 2984 & 0.8147 & 0.6873 & 0.7101 & 0.9554 & 0.8449 \\
+R01-007 & 1030 & 0.1379 & 0.0741 & 0.0741 & 0.9932 & 0.7462 \\
+R01-010 & 1008 & 0.0392 & 0.0200 & 0.0200 & 1.0000 & 0.3533 \\
+R01-015 & 136 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.4454 \\
+R01-016 & 1144 & 0.0542 & 0.0279 & 0.0279 & 0.9476 & 0.8478 \\
+R01-027 & 9284 & 0.4966 & 0.3303 & 0.3329 & 0.9771 & 0.6891 \\
+R01-028 & 13555 & 0.6440 & 0.4750 & 0.4813 & 0.9731 & 0.7035 \\
+R01-029 & 55 & 0.0000 & 0.0000 & 0.0000 & 0.0000 & 0.3273 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For R01-003, the earlier pipeline produced Dice 0.1228 with 21,836 predicted voxels and 1,716 reference voxels. The control yielded Dice 0.1041 with 26,384 predicted voxels for the same reference. The result weakens the hypothesis that the small reconstructed sampling offset explains the severe overprediction in this case. The largest error from the control was false-positive volume, with precision 0.0554 and recall 0.8520. The preprocessed CT intensities differed between paths, making this an end-to-end input comparison rather than an isolated interpolation experiment.
+
+\subsection{Postprocessing and targeted inference}
+Raising the threshold alone to 0.999 increased mean Dice to 0.3195. With global box clipping, that threshold reached 0.3785. Component windows raised mean Dice to 0.5660 with the same cohort mean recall as global clipping at 0.999. The window strategy primarily reduced false positives and left both zero-overlap cases unresolved. This motivated rerunning inference for windows with no predicted foreground.
+
+\newpage
+\subsection{Effect of local fallback}
+\begin{table}[h]
+\centering
+\caption{Cohort means at each stage. All boxes are derived from reference masks. The first two guided stages have leave-one-case-out parameter selection. The last stage is exploratory.}
+\begin{tabular}{lrrrrr}
+\toprule
+Setting & Dice & IoU & Precision & Recall & Zero Dice\\
+\midrule
+Baseline & 0.2995 & 0.2213 & 0.2305 & 0.7544 & 2\\
+Global box and threshold & 0.3785 & 0.2837 & 0.2969 & 0.7475 & 2\\
+Component windows & 0.5660 & 0.4514 & 0.4762 & 0.7475 & 2\\
+Windows and local fallback & 0.6449 & 0.5016 & 0.5360 & 0.8711 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+The final stage increased median Dice from 0.7202 at the component-window stage to 0.7228. The improvement in mean was larger, driven primarily by recovery in the two lowest-scoring cases. R01-015 reached Dice 0.4454 and recall 0.7941, and R01-029 reached Dice 0.3273 and recall 0.3273. These remained weak delineations with substantial remaining errors.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.91\linewidth]{results/dice_by_case.png}
+\caption{Dice per case for baseline inference, component-window restriction, and the exploratory local fallback. Lines connect case identifiers for readability. The cohort is ordered by identifier.}
+\end{figure}
+
+An earlier local-crop control around the entire case-level box illustrates the cost of applying a crop indiscriminately. On the original scoring grid R01-006 fell from 0.8147 to 0.5366, R01-015 rose from 0 to 0.0243, and R01-029 remained at 0. The control changed field of view and resolution together. The final fallback therefore preserved whole-lung predictions and added local responses only for an empty component window.
+
+\newpage
+\begin{center}
+\includegraphics[width=0.78\linewidth,height=0.68\textheight,keepaspectratio]{results/overlays.png}
+\end{center}
+\refstepcounter{figure}
+\textbf{Figure \thefigure. Error patterns in four cases.} Cyan indicates reference foreground, orange the baseline prediction, and white the global reference-derived box. The first two columns show the largest reference and prediction axial sections. The third shows local probabilities at the reference section. The displayed sections illustrate selected failure patterns.
+
+\section{Discussion}
+For R01-003, about 91\% of predicted voxels belonged to connected components with no reference overlap. Most predictions were inside the wide case box. In R01-010, 47,406 of 50,402 predicted voxels were outside the box, and almost all predicted voxels belonged to components touching reference foreground. The two failure patterns explain the different response to global clipping. R01-003 changed from Dice 0.1041 to 0.1048 at threshold 0.5, whereas R01-010 improved from 0.0392 to 0.5035 while retaining recall of 1.0000.
+
+\newpage
+For R01-015 and R01-029, the largest baseline probabilities within the reference were $1.40\times10^{-6}$ and $1.94\times10^{-10}$, respectively. Their reference masks had two and three spatially separate components after resizing. The largest baseline prediction in each case did not overlap the reference. Under local inference guided by a separate box per component, one component in each case recovered some overlap. Other high-response structures were not independently annotated for this project, so their clinical identity could not be established from the masks.
+
+The original checkpoint and architecture were held fixed. The increase from 0.2995 to 0.6449 reflects the combination of thresholding, finer reference-derived localization, and additional inference on selected crops. Localization tightness is part of the experimental input. The improvement therefore cannot be attributed solely to the learned segmentation model. Selection in the first two stages withheld the evaluated case when choosing a configuration, but the candidate strategies were developed after observing baseline failures. The final fallback was evaluated on the same ten cases. The sample and training overlap uncertainty limit external validity. Tiny reference components, differing fields of view, and software versions may affect transfer. A prospective evaluation would freeze the workflow, provide boxes independently of the scored masks, and assess overlap and complete misses on new cases.
+
+\section{Conclusion}
+The reproduction exposed substantial false-positive volume and two complete misses despite a mean baseline recall of 0.7544. An R01-003 preprocessing control reduced the reconstructed grid discrepancy without recovering the baseline score. Component-level windows and a targeted local fallback improved conditional segmentation on this cohort, yielding mean Dice 0.6449 and no zero-overlap cases. The comparison documents how much task performance depends on the localization information supplied during inference.
+
+\small
+\setlength{\parskip}{2pt}
+\begin{thebibliography}{12}\setlength{\itemsep}{1pt}
+\bibitem{raseg} I. Gollini Navarrete and M. Yaqub. A radiogenomics pipeline for lung nodules segmentation and prediction of EGFR mutation status from CT scans. arXiv:2211.06620, 2022.
+\bibitem{unet} O. Ronneberger, P. Fischer, and T. Brox. U-Net: Convolutional networks for biomedical image segmentation. MICCAI, 2015.
+\bibitem{unet3d} Ö. Çiçek et al. 3D U-Net: Learning dense volumetric segmentation from sparse annotation. MICCAI, 2016.
+\bibitem{vnet} F. Milletari, N. Navab, and S.-A. Ahmadi. V-Net: Fully convolutional neural networks for volumetric medical image segmentation. 3DV, 2016.
+\bibitem{attunet} O. Oktay et al. Attention U-Net: Learning where to look for the pancreas. arXiv:1804.03999, 2018.
+\bibitem{convlstm} X. Shi et al. Convolutional LSTM network: A machine learning approach for precipitation nowcasting. NeurIPS, 2015.
+\bibitem{bakr} S. Bakr et al. A radiogenomic dataset of non-small cell lung cancer. Scientific Data, 5:180202, 2018.
+\bibitem{msd} M. Antonelli et al. The Medical Segmentation Decathlon. Nature Communications, 13:4128, 2022.
+\bibitem{torchio} F. Pérez-García, R. Sparks, and S. Ourselin. TorchIO: A Python library for efficient loading, preprocessing, augmentation and patch-based sampling of medical images in deep learning. Computer Methods and Programs in Biomedicine, 208:106236, 2021.
+\bibitem{lungmask} J. Hofmanninger et al. Automatic lung segmentation in routine imaging is primarily a data diversity problem, not a methodology problem. European Radiology Experimental, 4:50, 2020.
+\bibitem{metrics} A. Reinke et al. Understanding metric-related pitfalls in image analysis validation. Nature Methods, 21:182--194, 2024.
+\bibitem{code} Gollini. NSCLC Radiogenomics source repository. \href{https://github.com/Gollini/NSCLC_Radiogenomics}{GitHub}.
+\end{thebibliography}
+\end{document}

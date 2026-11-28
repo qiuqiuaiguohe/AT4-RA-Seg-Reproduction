@@ -1,0 +1,291 @@
+{
+  "R01-015": {
+    "seg_objects": [
+      {
+        "file": "6537245f-2abf-4b33-82b7-e6b27188c79c.dcm",
+        "selected": true,
+        "segments": [
+          {
+            "label": "Lung",
+            "number": 1,
+            "nonempty_frames": 491,
+            "voxels": 21436084,
+            "unique_source_slices": 491,
+            "description": "Lung"
+          },
+          {
+            "label": "Nodule",
+            "number": 2,
+            "nonempty_frames": 16,
+            "voxels": 469,
+            "unique_source_slices": 16,
+            "description": "Nodule"
+          }
+        ]
+      }
+    ],
+    "gt_components": [
+      {
+        "voxels": 108,
+        "center_zyx": [
+          64.42,
+          143.98,
+          249.3
+        ],
+        "gt_overlap": 108
+      },
+      {
+        "voxels": 28,
+        "center_zyx": [
+          103.36,
+          24.86,
+          52.96
+        ],
+        "gt_overlap": 28
+      }
+    ],
+    "whole_components": [
+      {
+        "voxels": 32976,
+        "center_zyx": [
+          158.44,
+          198.16,
+          51.18
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 1242,
+        "center_zyx": [
+          223.19,
+          138.99,
+          180.85
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 1166,
+        "center_zyx": [
+          234.73,
+          143.5,
+          196.62
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 18,
+        "center_zyx": [
+          227.89,
+          135.33,
+          179.11
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 16,
+        "center_zyx": [
+          232.75,
+          133.94,
+          203.5
+        ],
+        "gt_overlap": 0
+      }
+    ],
+    "local_components": [
+      {
+        "voxels": 5098,
+        "center_zyx": [
+          84.3,
+          82.77,
+          191.18
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 1419,
+        "center_zyx": [
+          58.36,
+          78.58,
+          150.3
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 666,
+        "center_zyx": [
+          72.96,
+          53.41,
+          153.92
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 413,
+        "center_zyx": [
+          64.3,
+          144.11,
+          249.62
+        ],
+        "gt_overlap": 108
+      },
+      {
+        "voxels": 174,
+        "center_zyx": [
+          42.07,
+          43.86,
+          128.35
+        ],
+        "gt_overlap": 0
+      }
+    ]
+  },
+  "R01-029": {
+    "seg_objects": [
+      {
+        "file": "8df0a48e-4ed3-413a-9cb0-f5990abb033e.dcm",
+        "selected": true,
+        "segments": [
+          {
+            "label": "Lung",
+            "number": 1,
+            "nonempty_frames": 188,
+            "voxels": 4809757,
+            "unique_source_slices": 188,
+            "description": "Lung"
+          },
+          {
+            "label": "Nodule",
+            "number": 2,
+            "nonempty_frames": 9,
+            "voxels": 71,
+            "unique_source_slices": 9,
+            "description": "Nodule"
+          }
+        ]
+      }
+    ],
+    "gt_components": [
+      {
+        "voxels": 23,
+        "center_zyx": [
+          51.74,
+          162.04,
+          64.48
+        ],
+        "gt_overlap": 23
+      },
+      {
+        "voxels": 19,
+        "center_zyx": [
+          94.79,
+          147.95,
+          219.21
+        ],
+        "gt_overlap": 19
+      },
+      {
+        "voxels": 13,
+        "center_zyx": [
+          44.92,
+          144.85,
+          14.77
+        ],
+        "gt_overlap": 13
+      }
+    ],
+    "whole_components": [
+      {
+        "voxels": 13348,
+        "center_zyx": [
+          127.1,
+          221.4,
+          169.89
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 1221,
+        "center_zyx": [
+          71.89,
+          137.85,
+          176.04
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 62,
+        "center_zyx": [
+          48.6,
+          75.61,
+          65.11
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 51,
+        "center_zyx": [
+          79.75,
+          209.76,
+          159.61
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 13,
+        "center_zyx": [
+          106.38,
+          202.69,
+          176.0
+        ],
+        "gt_overlap": 0
+      }
+    ],
+    "local_components": [
+      {
+        "voxels": 23916,
+        "center_zyx": [
+          74.99,
+          128.32,
+          153.81
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 2057,
+        "center_zyx": [
+          82.85,
+          208.12,
+          161.89
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 1799,
+        "center_zyx": [
+          49.39,
+          93.72,
+          54.37
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 938,
+        "center_zyx": [
+          129.9,
+          135.0,
+          104.42
+        ],
+        "gt_overlap": 0
+      },
+      {
+        "voxels": 753,
+        "center_zyx": [
+          36.53,
+          105.97,
+          17.12
+        ],
+        "gt_overlap": 0
+      }
+    ]
+  }
+}
