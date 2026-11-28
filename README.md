@@ -1,119 +1,44 @@
-# A Radiogenomics Pipeline for Lung Nodules Segmentation and Prediction of EGFR Mutation Status from CT Scans.
+# RA-Seg 小规模 CT 肺结节分割复现
 
-This is the official repository for the **Preprint** "A Radiogenomics Pipeline for Lung Nodules Segmentation and Prediction of EGFR Mutation Status from CT Scans". 
+本项目在 10 例 NSCLC Radiogenomics CT 上复现公开 RA-Seg 权重的推理，并测试逐目标定位条件下的后处理和局部补跑。原始复现的平均 Dice 为 **0.2995**。探索性方案使用参考标注生成的逐目标框，平均 Dice 为 **0.6449**。该方案在同一队列上开发，泛化表现有待独立验证。
 
-**Link:** [ArXiv](https://arxiv.org/abs/2211.06620)
+- [论文 PDF](paper.pdf)与 [XeLaTeX 源稿](paper.tex)
+- [病例名单](results/cases.json)与[逐例基线](results/ras_metrics.csv)
+- [逐例完整优化结果](results/lesion_fallback_complete.json)与[误差叠图](results/overlays.png)
 
-**Abstract**
+## 环境与数据
 
-Lung cancer is a leading cause of death worldwide. Early-stage detection of lung cancer is essential for a more favorable prognosis. Radiogenomics is an emerging discipline that combines medical imaging and genomics features for modeling patient outcomes non-invasively. This study presents a radiogenomics pipeline that has: 1) a novel mixed architecture (RA-Seg) to segment lung cancer through attention and recurrent blocks; and 2) deep feature classifiers to distinguish Epidermal Growth Factor Receptor (EGFR) mutation status. We evaluate the proposed algorithm on multiple public datasets to assess its generalizability and robustness. We demonstrate how the proposed segmentation and classification methods outperform existing baseline and SOTA approaches (73.54 Dice and 93 F1 scores).
+本地预处理和离线分析使用 Python 3.11 与 `requirements.txt`。CUDA 推理在 AutoDL RTX 4090 的原有 Python 3.10 环境完成。部署 CUDA 时按 GPU 和驱动安装兼容的 PyTorch，再安装 MONAI 和 NumPy。作者原仓库使用 TorchIO 0.18.85，本地实测版本为 1.2.1。
 
-## Dependencies
-In addition to the python packages, [lungmask](https://github.com/JoHof/lungmask) is required.
-```
-pip install -r requirements.txt
-```
+从 [TCIA NSCLC Radiogenomics](https://www.cancerimagingarchive.net/collection/nsclc-radiogenomics/) 获取 CT 和 DICOM SEG。按脚本预期将病例放到 `~/medai_data/NSCLC_EGFR/nsclc_radiogenomics/` 和 `~/medai_data/NSCLC_EGFR_SEG/nsclc_radiogenomics/`，保留病例及序列层级。如果本地有 `~/Downloads/R01-003_results_backup.tar.gz`，脚本额外读取旧轮次输入并生成对照。生成基线输入无需该备份。R231 权重路径见预处理脚本。RA-Seg 权重来自[作者仓库](https://github.com/Gollini/NSCLC_Radiogenomics)，SHA-256 为 `bdc6b8e42667c252b90e8fbd53806a853a167b442caa693f2e9c7621b363ea63`。影像、权重、大型张量和原始推理备份单独保存。
 
-## Preprocessing
-*Preprocess* argument prepares the data as available from their sources, data is normalized and stored as tensor for training or inference.
-Preprocessing is available for public dataset: [MSD](http://medicaldecathlon.com/) Task6_Lung, [NSCLC Radiomics](https://wiki.cancerimagingarchive.net/display/Public/NSCLC-Radiomics) (RAD), and [NSCLC Radiogenomics](https://wiki.cancerimagingarchive.net/display/Public/NSCLC+Radiogenomics) (RADGEN).
+## 运行步骤
 
-For other datasets user must create the corresponding function making sure first axis contains slices, second axis goes from chest to back, and third axis from right to left.
+以下命令以本仓库根目录为工作目录。预处理脚本使用新输出目录，重跑时请使用单独工作区保存既有运行。
 
-**Preprocessing:**
-* Voxel Intensity clipped to the range [-200, 250].
-* Min-max normalization to the range [0, 1].
-* Resampling to anisotropic resolution 1x1x1.5 mm^3.
-* Lungs Volume of Interest (VOI) crop utilizing [U-Net(R231)](https://github.com/JoHof/lungmask) pretrained weights.
-* Resize to 256×256×256 using b-spline for the image and nearest interpolation for the segmentation.
-* Generation of 3D bounding boxes using the tumor segmentation mask.
-
-```
-cd radiogenomics
-
-python main.py preprocess RAW_DATA_PATH PREPROCESSED_DATA_OUTPUT DATASET
-python main.py preprocess ./data/MSD/Task06_Lung ./data/MSD/processed msd
+```bash
+python -m pip install -r requirements.txt
+python src/prepare_cohort.py --scan
+python src/compare_R01_003.py
+python src/prepare_cohort.py
+python src/run_cohort.py src/cohort10/inputs /path/to/radgen_finetune.pt results_gpu/smoke --case R01-003
+python src/run_cohort.py src/cohort10/inputs /path/to/radgen_finetune.pt results_gpu/baseline
 ```
 
-Illustrated example of data preprocessing:
-![alt text](figures/CT_processing.png "Preprocessing example")
+GPU 脚本输出每例的 `prob.npy`、`seg.npy`、`metrics.json` 和汇总指标。离线脚本读取 `src/cohort10/ras_results.tar.gz`，其历史归档结构为 `results/R01-003/` 和 `remaining-results/<case>/`。用新推理生成对应目录时，将 R01-003 放入 `results/`，其余 9 例放入 `remaining-results/` 后打包。仅加载本实验生成的 BBox 文件，旧格式采用 NumPy pickle 序列化。
 
-## Segmentation. Lung tumor segmentation.
-"Residual-Attention Segmentor" (RA-Seg) architecture combines the core concepts of three models:
-* [Volumentric U-NET](https://link.springer.com/chapter/10.1007/978-3-319-46723-8_49)
-* [Recurrent 3D-DenseUNet](https://link.springer.com/chapter/10.1007/978-3-030-62469-9_4)
-* [Organ-to-lesion (O2L) module](https://arxiv.org/abs/2010.12219)
-
-The proposed “Recurrence-Attention Segmentor” (RA-Seg) generates a tumor mask with a U-Net like structure, the introduction of an Atenttion block to recalibrate the skip connections, and a Recurrent Block to capture slice interdependencies of the CT.
-
-**The architecture of the proposed model**:
-![alt text](figures/radgen_pipeline.png "Radiogenomics pipeline")
-
-**Architecture outline and details:**
-![alt text](figures/arch_outline.PNG "Radiogenomics pipeline")
-
-## Segmentation Inference. Lung tumor segmentation mask.
-Segmentation results:
-* Trained on MSD. Average DSC 67.24 (5 fold CV) and 68.65 on RADGEN testset.
-* Trained on RAD. Average DSC 72.36 (5 fold CV) and 66.11 on RADGEN testset.
-* Trained on MSD+RAD. Average DSC 71.42 (5 fold CV) and 73.54 on RADGEN testset.
-* Trained on RADGEN with pretrained weights (MSD+RAD). Average DSC 75.26 (5 fold CV).
-
-Available pretrained weight:
-* Trained on RADGEN with pretrained weights (MSD+RAD).
-
-
-Inference command will save tumor mask for preprocessed data available on DATA_PATH and extract the high-level raw features (NO dimensionality reduction). File structure:
-```
-DATA PATH
-|____ CASE1
-            required:
-|____ |____ INPUT.pt
-|____ |____ TUMOR_BBX.pt
-            generated:
-|____ |____ TUMOR_SEG.npy
-|____ |____ RAW_FEATS.npy
-|
-|____ CASE2
-|____ |____ INPUT.pt
-|____ |____ TUMOR_BBX.pt
-|____ |____ TUMOR_SEG.npy
-|____ |____ RAW_FEATS.npy
-|____ CASE3
-.
-.
-.
+```bash
+python src/optimize_postprocess.py
+python src/optimize_components.py
+python src/optimize_lesion_windows.py
+python src/lesion_pilot.py
+python src/run_cohort.py src/cohort10/lesion_pilot/inputs /path/to/radgen_finetune.pt results_gpu/pilot
 ```
 
-Command Example:
+将逐目标概率图以 trilinear、`align_corners=False` 逆映射到各自 128³ 窗口并保存到 `src/cohort10/lesion_pilot/results/<目标ID>/prob.npy`。运行 `python src/evaluate_lesion_fallback.py`，再运行 `python src/prepare_lesion_fallback.py` 生成其余被触发目标。用同一权重运行这些输入，逆映射后的概率图或 0.5 二值掩膜放到 `src/cohort10/lesion_fallback_pending/results/<目标ID>/prob.npy`，然后运行 `python src/evaluate_lesion_fallback.py --complete`。最终指标统一在原 256³ 肺 ROI 网格计算。
 
-```
-cd radiogenomics # Make sure you are on the right directory.
+`src/models/` 来自 Gollini 和 Yaqub 的 MIT 许可仓库，基于提交 `c877b18293b41b1befcc717b21341aa5e167290b`。许可证见 [LICENSE](LICENSE)。
 
-python main.py inf_seg DATA_PATH WEIGHTS_PATH MODEL
-python main.py inf_seg ./data/radgen/processed/lungs_roi ./weights/radgen_finetune.pt RA_Seg
-```
-![alt text](figures/final_model_isbi.png "Radiogenomics prediction example")
+## 重新生成论文
 
-## Classification. EGFR mutation status classification.
-Highl-level deep features are extracted from the *Decoder 2* step output. Then undergo preprocessing (mean and flatten operation) with LDA dimensionality reduction.
-
-Classification results:
-* Quadratic discriminant analysis (QDA). Average ROC-AUC 0.90 (5 fold CV)
-* Decision Tree (DT). Average ROC-AUC 0.91 (5 fold CV)
-* Random Forest (RF). Average ROC-AUC 0.93 (5 fold CV)
-* C-Support Vector Classification (SVC). Average ROC-AUC 0.83 (5 fold CV)
-
-Classifiers available as SAV files:
-* QDA
-* DT
-* RF
-* SVC
-
-Inference command will return the prediction of EGFR mutation status. Class-negative corresponds to "Wildtype" and Class-positive corresponds to "Mutated".
-```
-cd radiogenomics # Make sure you are on the right directory.
-
-python main.py inf_class DATA_PATH SAVED_MODELS_PATH MODEL
-python main.py inf_class ./data/radgen/processed/lungs_roi ./classifiers qda
-```
+在仓库根目录运行两次 `xelatex -interaction=nonstopmode -halt-on-error paper.tex`，第二次解析交叉引用。
